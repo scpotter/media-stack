@@ -3,8 +3,9 @@ set -euo pipefail
 
 # Starts one proof tunnel: ./up.sh private|public|limited
 # Reads this tunnel's non-secret settings from the stack's ./host_config.env
-# (<NAME>_WIREGUARD_ADDRESSES, <NAME>_SERVER_NAMES and <NAME>_WIREGUARD_KEY, an
-# alias whose value is the Infisical key name of the tunnel's private key), logs
+# (<NAME>_WIREGUARD_ADDRESSES, <NAME>_ENDPOINT_IP, <NAME>_WIREGUARD_PUBLIC_KEY
+# and <NAME>_WIREGUARD_KEY, an alias whose value is the Infisical key name of the
+# tunnel's private key), logs
 # in to Infisical as launch.sh does, and fetches the private key from
 # /protonvpn/media-<name>/. The key is held in the environment of the compose
 # command only and is never printed or written to disk.
@@ -25,10 +26,12 @@ source "${HOME}/.secrets/infisical.env"
 
 UPPER="${NAME^^}"
 ADDR_VAR="${UPPER}_WIREGUARD_ADDRESSES"
-SERVER_VAR="${UPPER}_SERVER_NAMES"
+ENDPOINT_VAR="${UPPER}_ENDPOINT_IP"
+PUBKEY_VAR="${UPPER}_WIREGUARD_PUBLIC_KEY"
 KEY_ALIAS_VAR="${UPPER}_WIREGUARD_KEY"
 : "${!ADDR_VAR:?${ADDR_VAR} is not set in host_config.env: run stack-launch.sh media-stack --render-only}"
-: "${!SERVER_VAR:?${SERVER_VAR} is not set in host_config.env}"
+: "${!ENDPOINT_VAR:?${ENDPOINT_VAR} is not set in host_config.env}"
+: "${!PUBKEY_VAR:?${PUBKEY_VAR} is not set in host_config.env}"
 : "${!KEY_ALIAS_VAR:?${KEY_ALIAS_VAR} is not set in host_config.env}"
 
 export INFISICAL_TOKEN
@@ -54,6 +57,7 @@ KEY_NAME="${!KEY_ALIAS_VAR}"
 
 export WIREGUARD_PRIVATE_KEY="${!KEY_NAME}"
 export WIREGUARD_ADDRESSES="${!ADDR_VAR}"
-export SERVER_NAMES="${!SERVER_VAR}"
+export VPN_ENDPOINT_IP="${!ENDPOINT_VAR}"
+export WIREGUARD_PUBLIC_KEY="${!PUBKEY_VAR}"
 
 exec docker compose -p "proof-${NAME}" -f "${SCRIPT_DIR}/proof.compose.yaml" up -d
