@@ -34,3 +34,12 @@ services:
         condition: service_healthy
     command: sleep infinity
     restart: "no"
+
+# Gluetun enables IPv6 on the tunnel only when its own network has IPv6, so the
+# project's default network gets a unique private IPv6 subnet from up.sh.
+networks:
+  default:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: ${IPV6_SUBNET}

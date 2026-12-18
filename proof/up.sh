@@ -57,6 +57,11 @@ KEY_NAME="${!KEY_ALIAS_VAR}"
 
 export WIREGUARD_PRIVATE_KEY="${!KEY_NAME}"
 export WIREGUARD_ADDRESSES="${!ADDR_VAR}"
+case "${NAME}" in
+  private) export IPV6_SUBNET="fd00:11a:1::/64" ;;
+  public)  export IPV6_SUBNET="fd00:11a:2::/64" ;;
+  limited) export IPV6_SUBNET="fd00:11a:3::/64" ;;
+esac
 export VPN_ENDPOINT_IP="${!ENDPOINT_VAR}"
 export WIREGUARD_PUBLIC_KEY="${!PUBKEY_VAR}"
 
