@@ -282,6 +282,9 @@ services:
       - type: bind
         source: ${MEDIA_ROOT}/downloads
         target: /downloads
+      - type: bind
+        source: ${MEDIA_ROOT}
+        target: /data
     ports:
       - "8989:8989"
     restart: unless-stopped
@@ -315,6 +318,9 @@ services:
       - type: bind
         source: ${MEDIA_ROOT}/downloads
         target: /downloads
+      - type: bind
+        source: ${MEDIA_ROOT}
+        target: /data
     ports:
       - "7878:7878"
     restart: unless-stopped
@@ -434,4 +440,7 @@ services:
       - type: bind
         source: ${MEDIA_ROOT}/downloads
         target: /downloads
+      - type: bind
+        source: ${MEDIA_ROOT}
+        target: /data
     restart: unless-stopped
