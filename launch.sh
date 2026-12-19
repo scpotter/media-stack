@@ -56,7 +56,10 @@ for tunnel in private public limited; do
     --path="/protonvpn/media-${tunnel}/" \
     --format=dotenv-export)
   eval "$TUNNEL_SECRETS"
-  export "${upper}_WIREGUARD_PRIVATE_KEY=${!alias_var}"
+  # Two lookups: the alias holds the Infisical key name (WIREGUARD_PRIVATE_KEY),
+  # and the eval above set a variable of that name to the key itself.
+  key_name="${!alias_var}"
+  export "${upper}_WIREGUARD_PRIVATE_KEY=${!key_name}"
 done
 
 # Limited's own MAM session (seedboxlimited), captured before the original
