@@ -63,6 +63,184 @@ services:
         target: /downloads
     restart: unless-stopped
 
+  # --- Segmented clients: Private, Public and Limited, each behind its own tunnel ---
+  # Every instance is a Gluetun plus a qBittorrent in its network namespace. The
+  # three Gluetuns are on media-net only (IPv6 enabled by network.sh), which is
+  # what makes Gluetun put the tunnel's IPv6 address on tun0. The provider and
+  # VPN type are literals because the older gluetun above reads the bare names
+  # VPN_SERVICE_PROVIDER and VPN_TYPE from Infisical; the per-tunnel values come
+  # from host_config.env and launch.sh as PRIVATE_*, PUBLIC_* and LIMITED_*.
+  # Each qBittorrent mounts ${MEDIA_ROOT} once as /data and saves to
+  # /data/downloads/<instance>.
+
+  gluetun-private:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun-private
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=0
+    environment:
+      - VPN_SERVICE_PROVIDER=custom
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${PRIVATE_WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${PRIVATE_WIREGUARD_ADDRESSES}
+      - VPN_ENDPOINT_IP=${PRIVATE_ENDPOINT_IP}
+      - VPN_ENDPOINT_PORT=51820
+      - WIREGUARD_PUBLIC_KEY=${PRIVATE_WIREGUARD_PUBLIC_KEY}
+      - VPN_PORT_FORWARDING=on
+      - VPN_PORT_FORWARDING_PROVIDER=protonvpn
+      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8080/api/v2/app/setPreferences'
+      - TZ=${TZ:-America/New_York}
+    ports:
+      - "8081:8080"
+    restart: unless-stopped
+
+  qbittorrent-private:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent-private
+    network_mode: "service:gluetun-private"
+    depends_on:
+      gluetun-private:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ:-America/New_York}
+      - WEBUI_PORT=8080
+    volumes:
+      - type: bind
+        source: ${DATA_ROOT}/qbittorrent-private/config
+        target: /config
+      - type: bind
+        source: ${DATA_ROOT}/qbittorrent-private/watch
+        target: /watch
+      - type: bind
+        source: ${MEDIA_ROOT}
+        target: /data
+    restart: unless-stopped
+
+  gluetun-public:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun-public
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=0
+    environment:
+      - VPN_SERVICE_PROVIDER=custom
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${PUBLIC_WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${PUBLIC_WIREGUARD_ADDRESSES}
+      - VPN_ENDPOINT_IP=${PUBLIC_ENDPOINT_IP}
+      - VPN_ENDPOINT_PORT=51820
+      - WIREGUARD_PUBLIC_KEY=${PUBLIC_WIREGUARD_PUBLIC_KEY}
+      - VPN_PORT_FORWARDING=on
+      - VPN_PORT_FORWARDING_PROVIDER=protonvpn
+      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8080/api/v2/app/setPreferences'
+      - TZ=${TZ:-America/New_York}
+    ports:
+      - "8082:8080"
+    restart: unless-stopped
+
+  qbittorrent-public:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent-public
+    network_mode: "service:gluetun-public"
+    depends_on:
+      gluetun-public:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ:-America/New_York}
+      - WEBUI_PORT=8080
+    volumes:
+      - type: bind
+        source: ${DATA_ROOT}/qbittorrent-public/config
+        target: /config
+      - type: bind
+        source: ${DATA_ROOT}/qbittorrent-public/watch
+        target: /watch
+      - type: bind
+        source: ${MEDIA_ROOT}
+        target: /data
+    restart: unless-stopped
+
+  gluetun-limited:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun-limited
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=0
+    environment:
+      - VPN_SERVICE_PROVIDER=custom
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${LIMITED_WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${LIMITED_WIREGUARD_ADDRESSES}
+      - VPN_ENDPOINT_IP=${LIMITED_ENDPOINT_IP}
+      - VPN_ENDPOINT_PORT=51820
+      - WIREGUARD_PUBLIC_KEY=${LIMITED_WIREGUARD_PUBLIC_KEY}
+      - VPN_PORT_FORWARDING=on
+      - VPN_PORT_FORWARDING_PROVIDER=protonvpn
+      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8080/api/v2/app/setPreferences'
+      - TZ=${TZ:-America/New_York}
+    ports:
+      - "8083:8080"
+    restart: unless-stopped
+
+  # Limited runs qBittorrent 5.3.1, the version its tracker accepts.
+  qbittorrent-limited:
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    container_name: qbittorrent-limited
+    network_mode: "service:gluetun-limited"
+    depends_on:
+      gluetun-limited:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ:-America/New_York}
+      - WEBUI_PORT=8080
+    volumes:
+      - type: bind
+        source: ${DATA_ROOT}/qbittorrent-limited/config
+        target: /config
+      - type: bind
+        source: ${DATA_ROOT}/qbittorrent-limited/watch
+        target: /watch
+      - type: bind
+        source: ${MEDIA_ROOT}
+        target: /data
+    restart: unless-stopped
+
+  # Registers Limited's exit IPv4 with MAM under its own session (seedboxlimited).
+  # Behind a profile so a launch that does not name it never starts it; step 6
+  # of plan 11a.2 starts it by name once the session's mam_id is in Infisical.
+  mam-seedboxapi-limited:
+    image: myanonamouse/seedboxapi:latest
+    container_name: mam-seedboxapi-limited
+    profiles: ["limited-mam"]
+    environment:
+      - mam_id=${MAM_ID_LIMITED}
+      - interval=60
+    volumes:
+      - ${DATA_ROOT}/mam-seedboxapi-limited/config:/config
+    network_mode: "service:gluetun-limited"
+    depends_on:
+      - gluetun-limited
+    restart: unless-stopped
+
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
     container_name: prowlarr

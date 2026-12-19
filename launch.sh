@@ -41,6 +41,35 @@ INFISICAL_TOKEN=$(infisical login \
 # Each path captured into a variable (not eval'd directly from the
 # substitution) so a failed export trips `set -e` instead of silently
 # starting containers with missing/empty secrets.
+# The three tunnels' private keys. Each folder exports the same key name, so
+# each is captured into its own variable straight after its eval, through the
+# alias host_config.env holds (PRIVATE_WIREGUARD_KEY etc., whose value is the
+# Infisical key name). These come before the older gluetun's export below so
+# that export's WIREGUARD_PRIVATE_KEY is the one left in the environment.
+for tunnel in private public limited; do
+  upper="${tunnel^^}"
+  alias_var="${upper}_WIREGUARD_KEY"
+  TUNNEL_SECRETS=$(infisical export \
+    --domain="${INFISICAL_API_URL}" \
+    --projectId="${CONNECTIVITY_PROJECT_ID}" \
+    --env=prod \
+    --path="/protonvpn/media-${tunnel}/" \
+    --format=dotenv-export)
+  eval "$TUNNEL_SECRETS"
+  export "${upper}_WIREGUARD_PRIVATE_KEY=${!alias_var}"
+done
+
+# Limited's own MAM session (seedboxlimited), captured before the original
+# session's export below, which exports the same MAM_ID name.
+MAM_LIMITED_SECRETS=$(infisical export \
+  --domain="${INFISICAL_API_URL}" \
+  --projectId="${MEDIA_ACCOUNTS_PROJECT_ID}" \
+  --env=prod \
+  --path=/mam/seedboxlimited/ \
+  --format=dotenv-export)
+eval "$MAM_LIMITED_SECRETS"
+export MAM_ID_LIMITED="${MAM_ID}"
+
 PROTONVPN_SECRETS=$(infisical export \
   --domain="${INFISICAL_API_URL}" \
   --projectId="${CONNECTIVITY_PROJECT_ID}" \
@@ -96,6 +125,17 @@ eval "$RADARR_SECRETS"
 export RADARR_API_KEY="${API_KEY}"
 
 cd "${SCRIPT_DIR}"
+
+# Host folders the segmented clients bind. Made here, as the user running this
+# script, so they are owned by that user (the PUID the containers run as) and
+# not by root, which is what Docker would make a missing bind source.
+for instance in private public limited; do
+  mkdir -p \
+    "${DATA_ROOT}/qbittorrent-${instance}/config" \
+    "${DATA_ROOT}/qbittorrent-${instance}/watch" \
+    "${MEDIA_ROOT}/downloads/${instance}"
+done
+
 # Idempotent (inspect-or-create) — safe to run on every launch, closes the
 # "two manual commands" gap for a from-scratch redeploy.
 ./network.sh
@@ -105,4 +145,8 @@ cd "${SCRIPT_DIR}"
 # block was removed (2026-09-13, commit 3017ccf) because of this; this
 # flag makes "removed from compose" and "removed from hosting" the same
 # fact going forward.
-exec docker compose -f media.compose.yaml up -d --remove-orphans
+#
+# Arguments name the services to bring up (for example `./launch.sh sonarr
+# radarr`), so a change to one service does not recreate every container whose
+# image or configuration has changed. With none, every service is brought up.
+exec docker compose -f media.compose.yaml up -d --remove-orphans "$@"
