@@ -86,6 +86,9 @@ PLEX_SECRETS=$(infisical export \
   --format=dotenv-export)
 eval "$PLEX_SECRETS"
 
+# Cleared so a missing or unreadable /mam/seedboxmedia/ stops the launch (set -u)
+# instead of leaving Limited's value in MAM_ID for the original mam-seedboxapi.
+unset MAM_ID
 MAM_SECRETS=$(infisical export \
   --domain="${INFISICAL_API_URL}" \
   --projectId="${MEDIA_ACCOUNTS_PROJECT_ID}" \
@@ -93,6 +96,7 @@ MAM_SECRETS=$(infisical export \
   --path=/mam/seedboxmedia/ \
   --format=dotenv-export)
 eval "$MAM_SECRETS"
+: "${MAM_ID:?/mam/seedboxmedia/ returned no MAM_ID}"
 
 # No alias indirection needed for the three secrets above — unlike the MCP
 # servers, docker compose just reads ${VAR} directly, and the Infisical
