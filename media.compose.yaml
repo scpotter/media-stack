@@ -92,10 +92,10 @@ services:
       - WIREGUARD_PUBLIC_KEY=${PRIVATE_WIREGUARD_PUBLIC_KEY}
       - VPN_PORT_FORWARDING=on
       - VPN_PORT_FORWARDING_PROVIDER=protonvpn
-      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8080/api/v2/app/setPreferences'
+      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8081/api/v2/app/setPreferences'
       - TZ=${TZ:-America/New_York}
     ports:
-      - "8081:8080"
+      - "8081:8081"
     restart: unless-stopped
 
   qbittorrent-private:
@@ -110,7 +110,7 @@ services:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ:-America/New_York}
-      - WEBUI_PORT=8080
+      - WEBUI_PORT=8081
     volumes:
       - type: bind
         source: ${DATA_ROOT}/qbittorrent-private/config
@@ -142,10 +142,10 @@ services:
       - WIREGUARD_PUBLIC_KEY=${PUBLIC_WIREGUARD_PUBLIC_KEY}
       - VPN_PORT_FORWARDING=on
       - VPN_PORT_FORWARDING_PROVIDER=protonvpn
-      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8080/api/v2/app/setPreferences'
+      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8082/api/v2/app/setPreferences'
       - TZ=${TZ:-America/New_York}
     ports:
-      - "8082:8080"
+      - "8082:8082"
     restart: unless-stopped
 
   qbittorrent-public:
@@ -160,7 +160,7 @@ services:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ:-America/New_York}
-      - WEBUI_PORT=8080
+      - WEBUI_PORT=8082
     volumes:
       - type: bind
         source: ${DATA_ROOT}/qbittorrent-public/config
@@ -192,10 +192,10 @@ services:
       - WIREGUARD_PUBLIC_KEY=${LIMITED_WIREGUARD_PUBLIC_KEY}
       - VPN_PORT_FORWARDING=on
       - VPN_PORT_FORWARDING_PROVIDER=protonvpn
-      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8080/api/v2/app/setPreferences'
+      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8083/api/v2/app/setPreferences'
       - TZ=${TZ:-America/New_York}
     ports:
-      - "8083:8080"
+      - "8083:8083"
     restart: unless-stopped
 
   # Limited runs qBittorrent 5.3.1, the version its tracker accepts.
@@ -211,7 +211,7 @@ services:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ:-America/New_York}
-      - WEBUI_PORT=8080
+      - WEBUI_PORT=8083
     volumes:
       - type: bind
         source: ${DATA_ROOT}/qbittorrent-limited/config
