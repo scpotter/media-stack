@@ -61,6 +61,9 @@ services:
       - type: bind
         source: ${MEDIA_ROOT}/downloads
         target: /downloads
+      - type: bind
+        source: ${MEDIA_ROOT}
+        target: /data
     restart: unless-stopped
 
   # --- Segmented clients: Private, Public and Limited, each behind its own tunnel ---
@@ -359,6 +362,9 @@ services:
       - type: bind
         source: ${DATA_ROOT}/qui/config
         target: /config
+      - type: bind
+        source: ${MEDIA_ROOT}
+        target: /data
     ports:
       - "7476:7476"
     restart: unless-stopped
