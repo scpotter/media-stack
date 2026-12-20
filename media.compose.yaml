@@ -280,12 +280,6 @@ services:
         source: ${DATA_ROOT}/sonarr/config
         target: /config
       - type: bind
-        source: ${MEDIA_ROOT}/tv
-        target: /tv
-      - type: bind
-        source: ${MEDIA_ROOT}/downloads
-        target: /downloads
-      - type: bind
         source: ${MEDIA_ROOT}
         target: /data
     ports:
@@ -315,12 +309,6 @@ services:
       - type: bind
         source: ${DATA_ROOT}/radarr/config
         target: /config
-      - type: bind
-        source: ${MEDIA_ROOT}/movies
-        target: /movies
-      - type: bind
-        source: ${MEDIA_ROOT}/downloads
-        target: /downloads
       - type: bind
         source: ${MEDIA_ROOT}
         target: /data
@@ -443,9 +431,6 @@ services:
       - UN_RADARR_0_URL=http://radarr:7878
       - UN_RADARR_0_API_KEY=${RADARR_API_KEY}
     volumes:
-      - type: bind
-        source: ${MEDIA_ROOT}/downloads
-        target: /downloads
       - type: bind
         source: ${MEDIA_ROOT}
         target: /data
