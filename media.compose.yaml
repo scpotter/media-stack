@@ -5,74 +5,12 @@ networks:
 
 services:
 
-  gluetun:
-    image: qmcgaw/gluetun:latest
-    container_name: gluetun
-    cap_add:
-      - NET_ADMIN
-    devices:
-      - /dev/net/tun:/dev/net/tun
-    environment:
-      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
-      - VPN_TYPE=${VPN_TYPE}
-      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
-      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
-      - SERVER_COUNTRIES=${SERVER_COUNTRIES}
-      - VPN_PORT_FORWARDING=on
-      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8080/api/v2/app/setPreferences'
-      - TZ=${TZ:-America/New_York}
-    ports:
-      - "8080:8080"
-      - "6881:6881/tcp"
-      - "6881:6881/udp"
-    restart: unless-stopped
-
-  mam-seedboxapi:
-    image: myanonamouse/seedboxapi:latest
-    container_name: mam-seedboxapi
-    environment:
-      - mam_id=${MAM_ID}
-      - interval=60
-    volumes:
-      - ${DATA_ROOT}/mam-seedboxapi/config:/config
-    network_mode: "service:gluetun"
-    depends_on:
-      - gluetun
-    restart: unless-stopped
-
-  qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:latest
-    container_name: qbittorrent
-    network_mode: "service:gluetun"
-    depends_on:
-      - gluetun
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ:-America/New_York}
-      - WEBUI_PORT=8080
-    volumes:
-      - type: bind
-        source: ${DATA_ROOT}/qbittorrent/config
-        target: /config
-      - type: bind
-        source: ${DATA_ROOT}/qbittorrent/watch
-        target: /watch
-      - type: bind
-        source: ${MEDIA_ROOT}/downloads
-        target: /downloads
-      - type: bind
-        source: ${MEDIA_ROOT}
-        target: /data
-    restart: unless-stopped
-
   # --- Segmented clients: Private, Public and Limited, each behind its own tunnel ---
   # Every instance is a Gluetun plus a qBittorrent in its network namespace. The
   # three Gluetuns are on media-net only (IPv6 enabled by network.sh), which is
   # what makes Gluetun put the tunnel's IPv6 address on tun0. The provider and
-  # VPN type are literals because the older gluetun above reads the bare names
-  # VPN_SERVICE_PROVIDER and VPN_TYPE from Infisical; the per-tunnel values come
-  # from host_config.env and launch.sh as PRIVATE_*, PUBLIC_* and LIMITED_*.
+  # VPN type are literals; the per-tunnel values come from host_config.env and
+  # launch.sh as PRIVATE_*, PUBLIC_* and LIMITED_*.
   # Each qBittorrent mounts ${MEDIA_ROOT} once as /data and saves to
   # /data/downloads/<instance>.
 

@@ -44,8 +44,7 @@ INFISICAL_TOKEN=$(infisical login \
 # The three tunnels' private keys. Each folder exports the same key name, so
 # each is captured into its own variable straight after its eval, through the
 # alias host_config.env holds (PRIVATE_WIREGUARD_KEY etc., whose value is the
-# Infisical key name). These come before the older gluetun's export below so
-# that export's WIREGUARD_PRIVATE_KEY is the one left in the environment.
+# Infisical key name).
 for tunnel in private public limited; do
   upper="${tunnel^^}"
   alias_var="${upper}_WIREGUARD_KEY"
@@ -62,8 +61,7 @@ for tunnel in private public limited; do
   export "${upper}_WIREGUARD_PRIVATE_KEY=${!key_name}"
 done
 
-# Limited's own MAM session (seedboxlimited), captured before the original
-# session's export below, which exports the same MAM_ID name.
+# Limited's MAM session (seedboxlimited).
 MAM_LIMITED_SECRETS=$(infisical export \
   --domain="${INFISICAL_API_URL}" \
   --projectId="${MEDIA_ACCOUNTS_PROJECT_ID}" \
@@ -73,14 +71,6 @@ MAM_LIMITED_SECRETS=$(infisical export \
 eval "$MAM_LIMITED_SECRETS"
 export MAM_ID_LIMITED="${MAM_ID}"
 
-PROTONVPN_SECRETS=$(infisical export \
-  --domain="${INFISICAL_API_URL}" \
-  --projectId="${CONNECTIVITY_PROJECT_ID}" \
-  --env=prod \
-  --path=/protonvpn/media-glueton/ \
-  --format=dotenv-export)
-eval "$PROTONVPN_SECRETS"
-
 PLEX_SECRETS=$(infisical export \
   --domain="${INFISICAL_API_URL}" \
   --projectId="${MEDIA_ACCOUNTS_PROJECT_ID}" \
@@ -89,27 +79,13 @@ PLEX_SECRETS=$(infisical export \
   --format=dotenv-export)
 eval "$PLEX_SECRETS"
 
-# Cleared so a missing or unreadable /mam/seedboxmedia/ stops the launch (set -u)
-# instead of leaving Limited's value in MAM_ID for the original mam-seedboxapi.
-unset MAM_ID
-MAM_SECRETS=$(infisical export \
-  --domain="${INFISICAL_API_URL}" \
-  --projectId="${MEDIA_ACCOUNTS_PROJECT_ID}" \
-  --env=prod \
-  --path=/mam/seedboxmedia/ \
-  --format=dotenv-export)
-eval "$MAM_SECRETS"
-: "${MAM_ID:?/mam/seedboxmedia/ returned no MAM_ID}"
-
-# No alias indirection needed for the three secrets above — unlike the MCP
-# servers, docker compose just reads ${VAR} directly, and the Infisical
-# key names are already chosen to match what media.compose.yaml expects
-# (WIREGUARD_PRIVATE_KEY, WIREGUARD_ADDRESSES, VPN_SERVICE_PROVIDER,
-# VPN_TYPE, SERVER_COUNTRIES, PLEX_CLAIM, MAM_ID).
+# No alias indirection needed for the Plex claim above: unlike the MCP servers,
+# docker compose just reads ${VAR} directly, and the Infisical key name is
+# already PLEX_CLAIM, which media.compose.yaml expects.
 
 # sonarr/ and radarr/ both export a bare API_KEY (the folder is what
 # disambiguates "whose key" — same convention as TOKEN_NAME/TOKEN_SECRET
-# reused across proxmox/unifi), so unlike the three exports above, each
+# reused across proxmox/unifi), so unlike the exports above, each
 # one here has to be captured into its disambiguated name immediately —
 # otherwise radarr's eval would silently clobber sonarr's API_KEY before
 # either ever reaches docker compose.
